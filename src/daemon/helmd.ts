@@ -411,14 +411,18 @@ export class Daemon {
     return w ? { issue: w.issue } : {};
   }
 
+  // main, plus dev where a repo keeps one for a dev deployment, plus whatever the repo names its default
+  private lastingBranches(repo?: RepoName): ReadonlySet<string> {
+    const def = repo ? this.pollers.get(repo)?.forge?.defaultBranch : undefined;
+    return new Set(['main', 'dev', ...(def ? [def] : [])]);
+  }
+
   private lasting(repo: RepoName, branch: string): boolean {
-    const def = this.pollers.get(repo)?.forge?.defaultBranch;
-    return branch === def || branch === 'main' || branch === 'dev';
+    return this.lastingBranches(repo).has(branch);
   }
 
   private context(repo?: RepoName, held?: ReadonlySet<string>): MatchContext {
-    const def = repo ? this.pollers.get(repo)?.forge?.defaultBranch : undefined;
-    return { protectedBranches: new Set(['main', 'dev', ...(def ? [def] : [])]), ...(held ? { held } : {}) };
+    return { protectedBranches: this.lastingBranches(repo), ...(held ? { held } : {}) };
   }
 
   // events to every subscription that takes them; to only the given ones for a catch-up, which the log already holds;
